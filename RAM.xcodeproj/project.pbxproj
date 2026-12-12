@@ -17,6 +17,7 @@
 		A300000000000000000007B /* RAMApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000007F /* RAMApp.swift */; };
 		A300000000000000000008B /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000008F /* Store.swift */; };
 		A10000000000000000000011 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000010 /* ServiceManagement.framework */; };
+		A300000000000000000009B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A200000000000000000009F /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +32,7 @@
 		A200000000000000000006F /* ProcessSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessSampler.swift; sourceTree = "<group>"; };
 		A200000000000000000007F /* RAMApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAMApp.swift; sourceTree = "<group>"; };
 		A200000000000000000008F /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		A200000000000000000009F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				A200000000000000000000F /* ActivityMonitorOpener.swift */,
+				A200000000000000000009F /* Assets.xcassets */,
 				A200000000000000000001F /* Grouping.swift */,
 				A200000000000000000002F /* LaunchAtLogin.swift */,
 				A200000000000000000003F /* MemoryMonitor.swift */,
@@ -135,6 +138,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A300000000000000000009B /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -217,6 +221,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = RAM;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -243,6 +248,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = RAM;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
