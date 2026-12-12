@@ -9,6 +9,7 @@ SwiftUI macOS menu-bar app: live memory chip, popup process list, sampling, and 
 - `RAMApp.swift`, `PopupView.swift`, `Store.swift`, `Models.swift`
 - `MemoryMonitor.swift`, `ProcessSampler.swift`, `Grouping.swift`
 - `ActivityMonitorOpener.swift`, `LaunchAtLogin.swift`
+- `Assets.xcassets` (AppIcon)
 
 ## Local Contracts
 
