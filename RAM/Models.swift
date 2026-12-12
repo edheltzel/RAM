@@ -23,7 +23,6 @@ enum PressureLevel: Equatable, Sendable {
         }
     }
 
-
     var segmentIndex: Int {
         switch self {
         case .normal: return 0
@@ -51,8 +50,7 @@ struct MemorySnapshot: Equatable, Sendable {
 
     /// Chip percent is (total − free) / total.
     var usedPercent: Int {
-        guard total > 0 else { return 0 }
-        return Int((Double(total - free) / Double(total) * 100.0).rounded())
+        Int((usedFraction * 100).rounded())
     }
 
     var usedFraction: Double {
@@ -85,11 +83,9 @@ struct Proc: Identifiable, Sendable, Equatable {
     }
 }
 
-enum ListView: String, CaseIterable, Identifiable, Sendable {
+enum ListView: String, Sendable {
     case process = "Process"
     case nested = "Nested"
-
-    var id: String { rawValue }
 
     var next: ListView {
         self == .nested ? .process : .nested
@@ -139,11 +135,11 @@ enum Palette {
 }
 
 extension Proc {
-    private static var iconCache: [String: NSImage] = [:]
+    @MainActor private static var iconCache: [String: NSImage] = [:]
 
     /// 16pt icon for a process row: workspace file icon, else generic application.
     /// Repeat lookups for the same bundle id or path reuse the cached image.
-    var rowIcon: NSImage {
+    @MainActor var rowIcon: NSImage {
         if let bundleIdentifier, !bundleIdentifier.isEmpty {
             let key = "bundle:\(bundleIdentifier)"
             if let cached = Self.iconCache[key] { return cached }

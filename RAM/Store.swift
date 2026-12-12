@@ -41,23 +41,33 @@ final class Store {
     @ObservationIgnored
     private var notedWindowVisible = false
 
+    private enum DefaultsKey {
+        static let listView = "ram.listView"
+        static let sortDescending = "ram.sortDescending"
+        static let filterRevealed = "ram.filterRevealed"
+        static let expanded = "ram.expanded"
+    }
+
+    var searchVisible: Bool {
+        filterRevealed || !filter.isEmpty
+    }
+
     init() {
-        if let raw = UserDefaults.standard.string(forKey: "ram.listView"),
+        if let raw = UserDefaults.standard.string(forKey: DefaultsKey.listView),
            let saved = ListView(rawValue: raw) {
             listView = saved
         }
-        if UserDefaults.standard.object(forKey: "ram.sortDescending") != nil {
-            sortDescending = UserDefaults.standard.bool(forKey: "ram.sortDescending")
+        if UserDefaults.standard.object(forKey: DefaultsKey.sortDescending) != nil {
+            sortDescending = UserDefaults.standard.bool(forKey: DefaultsKey.sortDescending)
         }
-        if UserDefaults.standard.object(forKey: "ram.filterRevealed") != nil {
-            filterRevealed = UserDefaults.standard.bool(forKey: "ram.filterRevealed")
+        if UserDefaults.standard.object(forKey: DefaultsKey.filterRevealed) != nil {
+            filterRevealed = UserDefaults.standard.bool(forKey: DefaultsKey.filterRevealed)
         }
-        if let saved = UserDefaults.standard.stringArray(forKey: "ram.expanded") {
+        if let saved = UserDefaults.standard.stringArray(forKey: DefaultsKey.expanded) {
             expanded = Set(saved)
         }
         refreshMemory()
         startChipTimer()
-        launchAtLogin = LaunchAtLogin.isEnabled
     }
 
     func popupAppeared() {
@@ -89,9 +99,7 @@ final class Store {
         filter = ""
         processes = []
         removeKeyMonitor()
-        // Keep popoverWindow so becomeKey can restart sampling if SwiftUI skips onAppear.
     }
-
 
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
@@ -133,7 +141,7 @@ final class Store {
     }
 
     func toggleFilter() {
-        if filterRevealed || !filter.isEmpty {
+        if searchVisible {
             filter = ""
             filterRevealed = false
         } else {
@@ -148,12 +156,12 @@ final class Store {
         saveExpanded()
         selectedProcessPid = nil
         forceQuitTarget = nil
-        UserDefaults.standard.set(listView.rawValue, forKey: "ram.listView")
+        UserDefaults.standard.set(listView.rawValue, forKey: DefaultsKey.listView)
     }
 
     func toggleSort() {
         sortDescending.toggle()
-        UserDefaults.standard.set(sortDescending, forKey: "ram.sortDescending")
+        UserDefaults.standard.set(sortDescending, forKey: DefaultsKey.sortDescending)
     }
 
     func toggleExpanded(_ id: String) {
@@ -166,11 +174,11 @@ final class Store {
     }
 
     private func saveFilterRevealed() {
-        UserDefaults.standard.set(filterRevealed, forKey: "ram.filterRevealed")
+        UserDefaults.standard.set(filterRevealed, forKey: DefaultsKey.filterRevealed)
     }
 
     private func saveExpanded() {
-        UserDefaults.standard.set(Array(expanded), forKey: "ram.expanded")
+        UserDefaults.standard.set(Array(expanded), forKey: DefaultsKey.expanded)
     }
 
     func setLaunchAtLogin(_ on: Bool) {
@@ -207,13 +215,9 @@ final class Store {
         forceQuitTarget = nil
     }
 
-    func requestForceQuit(_ proc: Proc, window: NSWindow? = nil) {
-        if let window {
-            popoverWindow = window
-        }
-        let host = window ?? popoverWindow
+    func requestForceQuit(_ proc: Proc) {
         forceQuitTarget = proc
-        guard let host, host.attachedSheet == nil else { return }
+        guard let host = popoverWindow, host.attachedSheet == nil else { return }
 
         let alert = NSAlert()
         alert.alertStyle = .warning
@@ -243,13 +247,12 @@ final class Store {
         guard let proc = forceQuitTarget else { return }
         forceQuitTarget = nil
         selectedProcessPid = nil
-        // Refuse to signal if the PID was reused (start time no longer matches).
         guard Self.matchesIdentity(proc) else {
             refreshProcesses()
             refreshMemory()
             return
         }
-        _ = Self.terminateMatching(proc)
+        Self.terminateMatching(proc)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self else { return }
             if Self.matchesIdentity(proc) {
@@ -276,18 +279,12 @@ final class Store {
     /// One checked terminate path: AppKit forceTerminate when available, else SIGKILL.
     /// Re-validates identity before each signal so a replacement process is never hit.
     /// forceTerminate() success only means the request was sent — re-check, then SIGKILL if still live.
-    @discardableResult
-    private static func terminateMatching(_ proc: Proc) -> Bool {
-        guard matchesIdentity(proc) else { return false }
-        if let app = NSRunningApplication(processIdentifier: proc.pid) {
-            // forceTerminate returning true means the request was sent, NOT that the process died.
+    private static func terminateMatching(_ proc: Proc) {
+        if let app = NSRunningApplication(processIdentifier: proc.pid), matchesIdentity(proc) {
             _ = app.forceTerminate()
-            // Exited (or was replaced) during forceTerminate — treat as done.
-            if !matchesIdentity(proc) { return true }
-            // Same identity still live — fall through to SIGKILL.
         }
-        guard matchesIdentity(proc) else { return false }
-        return kill(proc.pid, SIGKILL) == 0
+        guard matchesIdentity(proc) else { return }
+        _ = kill(proc.pid, SIGKILL)
     }
 
     private func presentForceQuitFailed(_ proc: Proc) {
@@ -320,8 +317,8 @@ final class Store {
         if Self.isTextEditing(in: popoverWindow) {
             return event
         }
-        if event.keyCode == 53 { // escape
-            if !filter.isEmpty || filterRevealed {
+        if event.keyCode == 53 {
+            if searchVisible {
                 filter = ""
                 filterRevealed = false
                 saveFilterRevealed()
@@ -333,7 +330,7 @@ final class Store {
             }
             return event
         }
-        if event.keyCode == 51 { // delete
+        if event.keyCode == 51 {
             if !filter.isEmpty {
                 filter.removeLast()
                 return nil
@@ -453,10 +450,8 @@ final class Store {
             keyWindow = NSApp.keyWindow
         }
         guard let first = keyWindow?.firstResponder else { return false }
-        if first is NSTextView || first is NSText { return true }
-        if let field = first as? NSTextField, field.currentEditor() != nil { return true }
-        if let control = first as? NSControl, control.currentEditor() != nil { return true }
-        return false
+        if first is NSText { return true }
+        return (first as? NSControl)?.currentEditor() != nil
     }
 
     private func refreshProcesses() {

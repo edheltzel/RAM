@@ -6,7 +6,6 @@ enum LaunchAtLogin {
         SMAppService.mainApp.status == .enabled
     }
 
-
     static func setEnabled(_ on: Bool) {
         do {
             if on {

@@ -15,7 +15,7 @@ enum Grouping {
         case .process:
             return cap(filterRows(sortedRows(processes.map(processRow), descending: sortDescending), filter: filter))
         case .nested:
-            return nestedVisible(appRows(processes, nested: true, expanded: expanded, sortDescending: sortDescending), filter: filter)
+            return nestedVisible(appRows(processes, expanded: expanded, sortDescending: sortDescending), filter: filter)
         }
     }
 
@@ -48,12 +48,10 @@ enum Grouping {
     /// app row when its executable lives inside that bundle, or when its path is empty
     /// and its bundle id matches. One PID is summed once. Terminal.app is summed that
     /// way; shells and coding agents hosted in a terminal stay separate process rows.
-    private static func appRows(_ processes: [Proc], nested: Bool, expanded: Set<String>, sortDescending: Bool) -> [ListRow] {
+    private static func appRows(_ processes: [Proc], expanded: Set<String>, sortDescending: Bool) -> [ListRow] {
         let gui = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         var claimed = Set<Int32>()
         var rows: [ListRow] = []
-        // One group per bundle identity — multiple NSRunningApplication instances of the
-        // same app must not each emit an identical parent/children set.
         var seenIdentity = Set<String>()
 
         for app in gui {
@@ -86,8 +84,8 @@ enum Grouping {
                     bytes: members.reduce(0) { $0 + $1.bytes },
                     kind: .group,
                     depth: 0,
-                    expandable: nested,
-                    expanded: nested && expanded.contains(id),
+                    expandable: true,
+                    expanded: expanded.contains(id),
                     children: sortedProcs(members, descending: sortDescending)
                 )
             )
@@ -143,7 +141,6 @@ enum Grouping {
     }
 
     private static func matches(_ name: String, pid: Int32?, filter: String) -> Bool {
-        if filter.isEmpty { return true }
         if name.lowercased().contains(filter) { return true }
         if let pid, String(pid).contains(filter) { return true }
         return false

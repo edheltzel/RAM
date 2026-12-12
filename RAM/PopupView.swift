@@ -111,8 +111,8 @@ struct PopupView: View {
                         .font(.system(size: 11, weight: .medium))
                 }
                 .buttonStyle(.plain)
-                .help(store.filterRevealed || !store.filter.isEmpty ? "Hide search" : "Show search")
-                .accessibilityLabel(store.filterRevealed || !store.filter.isEmpty ? "Hide search" : "Show search")
+                .help(store.searchVisible ? "Hide search" : "Show search")
+                .accessibilityLabel(store.searchVisible ? "Hide search" : "Show search")
 
                 sectionTitle("TOP PROCESSES")
 
@@ -130,7 +130,7 @@ struct PopupView: View {
                 .help("View cycles Nested → Process")
                 .accessibilityLabel("Group by \(store.listView.rawValue)")
             }
-            if store.filterRevealed || !store.filter.isEmpty {
+            if store.searchVisible {
                 filterField
             }
             HStack {
@@ -191,19 +191,13 @@ struct PopupView: View {
     /// Process rows use their pid. Nested parent `.group` rows are not selectable.
     /// Icons for group rows still use the GUI-named child when present, else the largest child.
     private func process(for row: ListRow) -> Proc? {
-        let largest = row.children.max(by: { $0.bytes < $1.bytes })
-        let named = row.children.first {
+        if case .process(let pid) = row.kind,
+           let match = store.processes.first(where: { $0.pid == pid }) ?? row.children.first(where: { $0.pid == pid }) {
+            return match
+        }
+        return row.children.first {
             $0.displayName.caseInsensitiveCompare(row.title) == .orderedSame
-        }
-        switch row.kind {
-        case .process(let pid):
-            return store.processes.first(where: { $0.pid == pid })
-                ?? row.children.first(where: { $0.pid == pid })
-                ?? named
-                ?? largest
-        case .group:
-            return named ?? largest
-        }
+        } ?? row.children.max(by: { $0.bytes < $1.bytes })
     }
 
     private func rowView(_ row: ListRow) -> some View {
@@ -221,7 +215,7 @@ struct PopupView: View {
             onToggleExpand: { store.toggleExpanded(row.id) },
             onSelectProcess: { pid in store.selectProcess(pid: pid) },
             onForceQuit: { target in
-                store.requestForceQuit(target, window: store.popoverWindow)
+                store.requestForceQuit(target)
             }
         )
     }
@@ -554,12 +548,12 @@ struct UsageRing: View {
 struct UsageHistoryGraph: View {
     var points: [HistoryPoint]
     @State private var hoverLocation: CGPoint?
-    @State private var pinnedIndex: Int?
+    @State private var pinnedAt: Date?
 
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            let active = pinnedIndex ?? index(at: hoverLocation, width: size.width)
+            let active = pinnedAt.flatMap { date in points.firstIndex { $0.sampledAt == date } } ?? index(at: hoverLocation, width: size.width)
             ZStack(alignment: .topLeading) {
                 Canvas { context, size in
                     guard points.count > 1 else {
@@ -625,12 +619,8 @@ struct UsageHistoryGraph: View {
             .gesture(
                 SpatialTapGesture()
                     .onEnded { event in
-                        let idx = index(at: event.location, width: size.width)
-                        if pinnedIndex == idx {
-                            pinnedIndex = nil
-                        } else {
-                            pinnedIndex = idx
-                        }
+                        let tapped = index(at: event.location, width: size.width).map { points[$0].sampledAt }
+                        pinnedAt = pinnedAt == tapped ? nil : tapped
                     }
             )
         }

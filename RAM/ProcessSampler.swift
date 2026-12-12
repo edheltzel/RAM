@@ -66,7 +66,7 @@ enum ProcessSampler {
         )
         guard filled > 0 else { return [] }
         let n = Int(filled) / MemoryLayout<pid_t>.stride
-        return Array(pids.prefix(n)).map { Int32($0) }
+        return Array(pids.prefix(n))
     }
 
     private static func residentBytes(pid: Int32) -> UInt64? {
@@ -96,16 +96,15 @@ enum ProcessSampler {
         var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         let n = proc_pidpath(pid, &buffer, UInt32(buffer.count))
         guard n > 0 else { return "" }
-        return String(cString: buffer)
+        return String(decoding: buffer.prefix(Int(n)).map(UInt8.init(bitPattern:)), as: UTF8.self)
     }
 
     private static func pidName(pid: Int32) -> String {
         var buffer = [CChar](repeating: 0, count: 64)
         let n = proc_name(pid, &buffer, UInt32(buffer.count))
         guard n > 0 else { return "" }
-        return String(cString: buffer)
+        return String(decoding: buffer.prefix(Int(n)).map(UInt8.init(bitPattern:)), as: UTF8.self)
     }
-
 
     private static func runningApps() -> [Int32: NSRunningApplication] {
         var map: [Int32: NSRunningApplication] = [:]
