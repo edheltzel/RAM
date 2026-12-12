@@ -8,9 +8,17 @@ enum ProcessSampler {
         let appsByPID = runningApps()
         var result: [Proc] = []
         result.reserveCapacity(pids.count)
+        var otherUsers: [Int32: UInt64]?
         for pid in pids {
             if pid <= 0 { continue }
-            guard let bytes = residentBytes(pid: pid) else { continue }
+            let bytes: UInt64
+            if let own = residentBytes(pid: pid) {
+                bytes = own
+            } else {
+                if otherUsers == nil { otherUsers = residentBytesFromPS() }
+                guard let other = otherUsers?[pid] else { continue }
+                bytes = other
+            }
             if bytes == 0 { continue }
             let bsd = bsdInfo(pid: pid)
             let path = pidPath(pid: pid)
@@ -77,6 +85,30 @@ enum ProcessSampler {
         }
         guard got == Int32(size) else { return nil }
         return UInt64(info.pti_resident_size)
+    }
+
+    /// proc_pidinfo refuses processes owned by other users; setuid /bin/ps can read them.
+    private static func residentBytesFromPS() -> [Int32: UInt64] {
+        let ps = Process()
+        ps.executableURL = URL(fileURLWithPath: "/bin/ps")
+        ps.arguments = ["-axo", "pid=,rss="]
+        let pipe = Pipe()
+        ps.standardOutput = pipe
+        ps.standardError = FileHandle.nullDevice
+        do {
+            try ps.run()
+        } catch {
+            return [:]
+        }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        ps.waitUntilExit()
+        var map: [Int32: UInt64] = [:]
+        for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
+            let fields = line.split(separator: " ")
+            guard fields.count == 2, let pid = Int32(fields[0]), let kib = UInt64(fields[1]) else { continue }
+            map[pid] = kib * 1024
+        }
+        return map
     }
 
     private static func bsdInfo(pid: Int32) -> BSD? {

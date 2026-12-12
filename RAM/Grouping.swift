@@ -49,18 +49,18 @@ enum Grouping {
     /// and its bundle id matches. One PID is summed once. Terminal.app is summed that
     /// way; shells and coding agents hosted in a terminal stay separate process rows.
     private static func appRows(_ processes: [Proc], expanded: Set<String>, sortDescending: Bool) -> [ListRow] {
-        let gui = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        let gui = NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }
+            .compactMap { app in app.bundleURL.map { (app: app, root: realPath($0)) } }
+            .sorted { $0.root.count > $1.root.count }
         var claimed = Set<Int32>()
         var rows: [ListRow] = []
         var seenIdentity = Set<String>()
 
-        for app in gui {
-            guard let bundleURL = app.bundleURL else { continue }
-            let root = bundleURL.standardizedFileURL.path
+        for (app, root) in gui {
             let identity = app.bundleIdentifier ?? root
             if seenIdentity.contains(identity) { continue }
             seenIdentity.insert(identity)
-            var seenPid = Set<Int32>()
             let members = processes.filter { proc in
                 let joins: Bool
                 if !proc.path.isEmpty {
@@ -71,10 +71,9 @@ enum Grouping {
                     joins = false
                 }
                 guard joins else { return false }
-                return seenPid.insert(proc.pid).inserted
+                return claimed.insert(proc.pid).inserted
             }
             guard !members.isEmpty else { continue }
-            members.forEach { claimed.insert($0.pid) }
             let id = "app:\(identity)"
             let title = app.localizedName ?? URL(fileURLWithPath: root).deletingPathExtension().lastPathComponent
             rows.append(
@@ -95,6 +94,12 @@ enum Grouping {
             rows.append(processRow(proc))
         }
         return sortedRows(rows, descending: sortDescending)
+    }
+
+    private static func realPath(_ url: URL) -> String {
+        guard let resolved = realpath(url.path, nil) else { return url.standardizedFileURL.path }
+        defer { free(resolved) }
+        return String(cString: resolved)
     }
 
     /// Parents stay inside the ten-row window. Expanded children are extra rows
@@ -142,7 +147,7 @@ enum Grouping {
 
     private static func matches(_ name: String, pid: Int32?, filter: String) -> Bool {
         if name.lowercased().contains(filter) { return true }
-        if let pid, String(pid).contains(filter) { return true }
+        if let pid, String(pid) == filter { return true }
         return false
     }
 

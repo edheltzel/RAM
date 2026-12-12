@@ -114,8 +114,8 @@ enum ByteFormat {
         let kib = 1024.0
         let mib = kib * 1024
         let gib = mib * 1024
-        if b >= gib { return String(format: "%.2f GB", b / gib) }
-        if b >= mib { return String(format: "%.0f MB", b / mib) }
+        if b >= gib - mib / 2 { return String(format: "%.2f GB", b / gib) }
+        if b >= mib - kib / 2 { return String(format: "%.0f MB", b / mib) }
         if b >= kib { return String(format: "%.0f KB", b / kib) }
         return "\(bytes) B"
     }

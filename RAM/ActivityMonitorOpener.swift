@@ -26,11 +26,14 @@ enum ActivityMonitorOpener {
     private static func jumpToMemoryTab() -> Bool {
         let source = """
         tell application "Activity Monitor" to activate
-        delay 0.4
         try
             tell application "System Events"
                 tell process "Activity Monitor"
-                    click menu item "Memory" of menu "View" of menu bar 1
+                    repeat 30 times
+                        if exists window 1 then exit repeat
+                        delay 0.1
+                    end repeat
+                    click (first radio button of radio group 1 of group 1 of toolbar 1 of window 1 whose description is "Memory")
                     return true
                 end tell
             end tell

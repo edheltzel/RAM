@@ -1,0 +1,6 @@
+2026-12-12 Usage history graph spaces samples by count, so time with the popup closed vanishes; space by sampledAt +ram
+2026-12-12 Menu bar chip draws white under 30% use, invisible on a light menu bar (RAMApp.swift tint) +ram
+2026-12-12 ActivityMonitorOpener runs NSAppleScript off the main thread and Info.plist lacks NSAppleEventsUsageDescription +ram
+2026-12-12 Launch at Login checkbox goes stale when removed in System Settings; re-read SMAppService status on popup open +ram
+2026-12-12 Debug app quit once unprompted while toggling Launch at Login; not reproduced, find cause +ram
+2026-12-12 RAM +ram @route todo:/Users/ed/Developer/Apps/RAM/todo.txt
