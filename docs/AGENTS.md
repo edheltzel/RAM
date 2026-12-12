@@ -10,7 +10,7 @@ Human getting-started docs and agent operating docs for RAM.
 - `agents/issue-tracker.md` — `gh-axi` issue workflow
 - `agents/triage-labels.md` — role ↔ GitHub label map
 - `agents/domain.md` — single-context domain doc consumption
-- Images: `chip.png`, `popup.png`
+- Images: `icon.png` (copy of the AppIcon), `screenshots/` (README shots), `social-preview.png` (GitHub social preview, 1280×640)
 
 ## Local Contracts
 
